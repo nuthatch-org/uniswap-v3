@@ -67,21 +67,50 @@ nuthatch sql --dir . "SELECT pool, swaps, volume_token0, volume_token1 FROM pool
 
 ```sh
 nuthatch init --from https://github.com/nuthatch-org/uniswap-v3   # clone this nest
-# point rpc_urls at your endpoint (a free Alchemy/Infura/dRPC key works great)
-nuthatch dev --dir . --backfill 10000000 --seal-direct --window 5000 \
-  --state-rpc https://<your-archive-endpoint>                       # a recent slice
-nuthatch sql --dir .                                                  # query away
+nuthatch dev --dir uniswap-v3 --backfill 3000000 --seal-direct --window 5000 \
+  --rpc "$ARB_RPC" --state-rpc "$ARB_RPC"                          # a recent slice
+nuthatch sql --dir uniswap-v3                                      # query away
 ```
 
+`$ARB_RPC` is an Arbitrum One archive endpoint (a free Alchemy, Infura or dRPC key works; this was measured
+with Alchemy). The keyless endpoint in `nuthatch.toml` is only a placeholder default. Check yours first with
+`nuthatch doctor --rpc "$ARB_RPC"`, which reports archive depth among other things.
+
+Measured on 2026-12-09 with the `nuthatch` v5.25.4 release binary, from an empty directory:
+
+```console
+$ nuthatch init --from https://github.com/nuthatch-org/uniswap-v3
+✓ nest 'uniswap-v3' ready - uniswap-v3 on arbitrum-one, 1 contract(s), 12 table(s), 0 anonymous event(s) skipped
+$ nuthatch dev --dir uniswap-v3 --backfill 3000000 --seal-direct --window 5000 --rpc "$ARB_RPC" --state-rpc "$ARB_RPC"
+INFO factory nest: 1 template(s), 1 rule(s) - children discovered at runtime
+INFO seal-direct factory backfill: 528684401..=531679780 (tip 531684401, sequential two-pass)…
+INFO ✓ sealing history done - 332 events over blocks 528684401..=531679780 in 36s, 9 ev/s
+INFO ✓ caught up to tip at block 531684528 - 0 events in 0s, 0 ev/s; now following
+```
+
+38 s from the command to a caught-up nest. In a second terminal:
+
+```console
+$ nuthatch sql --dir uniswap-v3 "SELECT * FROM global"
+ pools | tokens | swaps | mints | burns | pools_with_swaps
+-------+--------+-------+-------+-------+------------------
+ 22    | 25     | 85    | 54    | 18    | 8
+```
+
+(Counts move with the chain.) The window matters: a nest only knows the pools created inside it, so a
+100,000-block slice (about 7 hours on Arbitrum) found **no** pool creations at all and indexed 0 events. With
+`--backfill 10000000` (about 29 days) the same run took 2 min 5 s of sealing and found 63 pools, 741 swaps,
+with symbols and decimals resolved (WETH 18, USDC 6, ...).
+
 **`--state-rpc` is not optional here.** This nest declares `[[calls]]` to read each token's `symbol()`
-and `decimals()` (see below), and those are historical `eth_call`s pinned at the block the pool was
+and `decimals()` (see above), and those are historical `eth_call`s pinned at the block the pool was
 created in, so they need an **archive** endpoint. Without the flag the nest refuses to start and says
 so. It is deliberately a flag rather than a `nuthatch.toml` field, because an archive URL usually
-carries an API key and the config is pinned into the nest's content address. Check yours first with
-`nuthatch doctor --rpc <url>`, which reports archive depth among other things.
+carries an API key and the config is pinned into the nest's content address.
 
-A **recent slice** (`--backfill N`) indexes pools created in that window and their activity. A
-full-history, every-pool-since-launch backfill is a much bigger job: the dominant cost is not the logs
+If port 8288 is taken, add `--listen 127.0.0.1:<port>` to `dev` and `--url http://127.0.0.1:<port>` to `sql`.
+
+A full-history, every-pool-since-launch backfill is a much bigger job: the dominant cost is not the logs
 or the calls but one `eth_getBlockByNumber` per block containing a matching log, measured at roughly
 99% of the request bill. Budget for it, or run a slice.
 
@@ -105,8 +134,8 @@ block 485,300,000 for the pool.
 
 ## Honest edges
 
-- **Token decimals / USD pricing** aren't here. Symbol and decimals require a contract call, which the
-  declarative core deliberately doesn't do — so amounts and prices are in *raw* units. Join a vendored
-  token-decimals list to get human values and USD.
+- **USD pricing** isn't here. Symbols and decimals are (see `token_metadata` and `tokens`), but
+  `pool_volume` and `swaps` amounts stay in *raw* units: divide by the token's `decimals` for human values,
+  and join an external price source for USD.
 - Amounts are the exact on-chain **int256** values (signed: one leg in, one out); `pool_volume` sums
   their absolute value. The `*_dec` columns are `DECIMAL(38,0)`, so arithmetic is exact, not floating.
