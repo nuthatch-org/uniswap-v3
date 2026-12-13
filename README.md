@@ -76,25 +76,25 @@ nuthatch sql --dir uniswap-v3                                      # query away
 with Alchemy). The keyless endpoint in `nuthatch.toml` is only a placeholder default. Check yours first with
 `nuthatch doctor --rpc "$ARB_RPC"`, which reports archive depth among other things.
 
-Measured on 2026-12-09 with the `nuthatch` v5.25.4 release binary, from an empty directory:
+Measured on 2026-12-11 with the `nuthatch` v5.25.5 release binary, from an empty directory:
 
 ```console
 $ nuthatch init --from https://github.com/nuthatch-org/uniswap-v3
 ✓ nest 'uniswap-v3' ready - uniswap-v3 on arbitrum-one, 1 contract(s), 12 table(s), 0 anonymous event(s) skipped
 $ nuthatch dev --dir uniswap-v3 --backfill 3000000 --seal-direct --window 5000 --rpc "$ARB_RPC" --state-rpc "$ARB_RPC"
 INFO factory nest: 1 template(s), 1 rule(s) - children discovered at runtime
-INFO seal-direct factory backfill: 528684401..=531679780 (tip 531684401, sequential two-pass)…
-INFO ✓ sealing history done - 332 events over blocks 528684401..=531679780 in 36s, 9 ev/s
-INFO ✓ caught up to tip at block 531684528 - 0 events in 0s, 0 ev/s; now following
+INFO seal-direct factory backfill: 529314346..=532311127 (tip 532314346, sequential two-pass)…
+INFO ✓ sealing history done - 279 events over blocks 529314346..=532311127 in 26s, 10 ev/s
+INFO ✓ caught up to tip at block 532314442 - 0 events in 0s, 0 ev/s; now following
 ```
 
-38 s from the command to a caught-up nest. In a second terminal:
+27 s from the command to a caught-up nest. In a second terminal:
 
 ```console
 $ nuthatch sql --dir uniswap-v3 "SELECT * FROM global"
  pools | tokens | swaps | mints | burns | pools_with_swaps
 -------+--------+-------+-------+-------+------------------
- 22    | 25     | 85    | 54    | 18    | 8
+ 20    | 24     | 77    | 41    | 9     | 6
 ```
 
 (Counts move with the chain.) The window matters: a nest only knows the pools created inside it, so a
