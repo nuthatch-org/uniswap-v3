@@ -3,3 +3,4 @@ nuthatch.redb
 nuthatch.redb.*
 segments/
 *.log
+.admin-token
