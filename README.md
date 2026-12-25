@@ -4,9 +4,10 @@ A [nuthatch](https://github.com/nuthatch-org/nuthatch) nest that indexes **Unisw
 pool, discovered automatically from the factory, and its swaps, mints, and burns — into a local SQL
 database. One binary, one config file, no graph-node, no gateway, no query fees.
 
-Configured for **Arbitrum One** here, but Uniswap V3 uses the *same factory address on every chain*
-(`0x1F98431c8aD98523631AE4a59f267346ea31F984`), so re-pointing it at Ethereum, Optimism, Base, or
-Polygon is a two-line edit (`chain` / `chain_id`).
+Configured for **Arbitrum One** here (`0x1F98431c8aD98523631AE4a59f267346ea31F984`, shared with
+Ethereum, Optimism, and Polygon; re-pointing to those chains is a two-line edit of `chain` and
+`chain_id`). **Base** uses a different factory address (`0x33128a8fC17869897dcE68Ed026d694621f6FDfD`,
+deployed at block `1371680`); see `nuthatch.base.toml` for a ready-to-run Base config.
 
 ## The one interesting line
 

@@ -1,0 +1,51 @@
+[nest]
+name = "uniswap-v3-base"
+chain = "base"
+chain_id = 8453
+rpc_urls = [
+    "https://base.gateway.tenderly.co",
+    "https://base-rpc.publicnode.com",
+]
+schema_version = 1
+
+# Official Uniswap V3 Factory on Base (different from Ethereum/Arbitrum/Optimism/Polygon).
+[[contracts]]
+alias = "factory"
+address = "0x33128a8fC17869897dcE68Ed026d694621f6FDfD"
+start_block = 1371680
+abi = "abis/factory.json"
+
+[[templates]]
+name = "pool"
+abi = "abis/pool.json"
+
+[[factories]]
+watch = "factory"
+event = "PoolCreated"
+child_param = "pool"
+template = "pool"
+start = 1371680
+
+[[calls]]
+name = "token0_symbol"
+on = "factory__pool_created"
+contract_column = "{token0}"
+signature = "symbol()"
+
+[[calls]]
+name = "token0_decimals"
+on = "factory__pool_created"
+contract_column = "{token0}"
+signature = "decimals()"
+
+[[calls]]
+name = "token1_symbol"
+on = "factory__pool_created"
+contract_column = "{token1}"
+signature = "symbol()"
+
+[[calls]]
+name = "token1_decimals"
+on = "factory__pool_created"
+contract_column = "{token1}"
+signature = "decimals()"
